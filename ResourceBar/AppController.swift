@@ -227,16 +227,20 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             && abs(w.frame.width - main.frame.width) < 1 && w.frame.height < 60
     }
 
+    /// 누른 위젯. 지금 마우스 위치가 누른 칸 창 위면 그 위치로 고른다. 사건 좌표를 먼저 믿지 않는 이유:
+    /// macOS 27에서는 메뉴 막대가 클릭을 칸 창 한가운데 좌표의 사건으로 넘겨준다(locationInWindow가 어디를 눌러도
+    /// (창 폭/2, 높이/2), 27.2.1 실측). 그 좌표로 고르면 가운데 위젯인 CPU 창만 열린다.
+    /// 마우스가 칸 창 밖이면(접근성 누르기 등) 사건 좌표, 마우스 사건도 아니면 CPU.
     private func widgetForClick(_ ev: NSEvent?) -> WidgetKind {
         guard let button = slot?.item.button else { return .cpu }
-        if let ev, [.leftMouseUp, .leftMouseDown, .rightMouseUp, .rightMouseDown].contains(ev.type) {
-            // 다른 화면의 복제 칸에서 온 클릭도 창 안 배치가 같으므로 같은 변환을 쓴다
-            return BarLayout.widget(atX: button.convert(ev.locationInWindow, from: nil).x)
+        // 다른 화면의 복제 칸 창도 창 안 배치가 본 칸 창과 같으므로 같은 변환을 쓴다.
+        // 화면 맨 위 줄을 누르면 마우스 y가 창 윗변에 걸칠 수 있어 위아래로 1pt 여유를 둔다.
+        let mouse = NSEvent.mouseLocation
+        for w in [ev?.window, button.window].compactMap({ $0 }) where w.frame.insetBy(dx: 0, dy: -1).contains(mouse) {
+            return BarLayout.widget(atX: button.convert(w.convertPoint(fromScreen: mouse), from: nil).x)
         }
-        // 접근성 누르기 등 마우스 사건이 아닐 때: 지금 마우스 위치가 칸 위면 그 위젯, 아니면 CPU
-        if let w = button.window, w.frame.contains(NSEvent.mouseLocation) {
-            let p = button.convert(w.convertPoint(fromScreen: NSEvent.mouseLocation), from: nil)
-            return BarLayout.widget(atX: p.x)
+        if let ev, [.leftMouseUp, .leftMouseDown, .rightMouseUp, .rightMouseDown].contains(ev.type) {
+            return BarLayout.widget(atX: button.convert(ev.locationInWindow, from: nil).x)
         }
         return .cpu
     }

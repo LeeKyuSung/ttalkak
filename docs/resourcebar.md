@@ -112,7 +112,8 @@ macOS 26.6, 화면 2대(내장 + 외장) 기준이다.
 
 ## 8. 부딪힌 macOS 동작
 
-- **macOS 26에서는 메뉴 막대 칸 창을 제어 센터가 들고 있다.** 내 프로세스에 보낸 합성 클릭(`CGEventPostToPid`)이 칸에 닿지 않아서, 위젯별 클릭·오른쪽 클릭 메뉴는 자동 시험을 못 하고 손으로 확인했다.
+- **macOS 26에서는 메뉴 막대 칸 창을 제어 센터가 들고 있다.** 내 프로세스에 보낸 합성 클릭(`CGEventPostToPid`)이 칸에 닿지 않아서, 위젯별 클릭·오른쪽 클릭 메뉴는 자동 시험을 못 하고 손으로 확인했다. 실제 커서를 움직이는 클릭(HID 단계에 올린 CGEvent)은 닿는다(macOS 27.2.1 확인).
+- **macOS 27에서는 칸 클릭 사건의 좌표가 늘 칸 창 한가운데다.** 메뉴 막대(MenuBarAgent)가 클릭을 넘겨줄 때 `locationInWindow`를 어디를 누르든 (창 폭/2, 높이/2)로 채운다(27.2.1 실측: 창 244×33에서 늘 (122, 16.5)). 그 좌표로 위젯을 고르면 가운데의 CPU 창만 열렸다. 지금은 `NSEvent.mouseLocation`(정확하다)이 누른 칸 창 안이면 그것으로 고르고, 아니면 사건 좌표를 쓴다.
 - `proc_pid_rusage`·`PROC_PIDTBSDINFO`·`proc_name`은 같은 계정 프로세스만 된다. `PROC_PIDT_SHORTBSDINFO`·`proc_pidpath`·`sysctl KERN_PROC_PID`(시작 시각)는 전부 된다. `sysctl KERN_PROC`의 `p_pctcpu`·`p_rtime`은 0으로만 온다.
 - Stats의 SSD 여유 공간은 `statfs`의 f_bavail에 `CSDiskSpaceGetRecoveryEstimate`(비울 수 있다고 추정한 공간)를 더한 값이라, 실제 사용률이 70%일 때 23%처럼 보이고 추정치가 바뀔 때마다 출렁인다. ResourceBar는 f_bavail만 쓴다.
 - 프로세스 CPU 시간은 Apple Silicon에서 효율·성능 코어와 클럭에 따라 같은 일도 달라진다. 0.1%p 수준의 차이는 측정 조건에 민감하다.
